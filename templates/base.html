@@ -1,0 +1,540 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{% block title %}WhatsApp Clone{% endblock %}</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.7.2/font/bootstrap-icons.css" rel="stylesheet">
+    <style>
+        :root {
+            --whatsapp-green: #075e54;
+            --whatsapp-light-green: #25d366;
+            --whatsapp-blue: #34b7f1;
+            --whatsapp-gray: #ece5dd;
+            --whatsapp-dark: #1e1e1e;
+        }
+        
+        .whatsapp-green { background-color: var(--whatsapp-green) !important; }
+        .whatsapp-light-green { background-color: var(--whatsapp-light-green) !important; }
+        .whatsapp-blue { background-color: var(--whatsapp-blue) !important; }
+        .whatsapp-gray { background-color: var(--whatsapp-gray) !important; }
+        
+        .chat-container { height: 100vh; overflow: hidden; }
+        .sidebar { border-right: 1px solid #dee2e6; height: 100vh; overflow-y: auto; }
+        .chat-messages { height: calc(100vh - 140px); overflow-y: auto; }
+        .message-input { border-top: 1px solid #dee2e6; }
+        
+        .message-bubble {
+            max-width: 70%;
+            word-wrap: break-word;
+            margin: 5px 0;
+        }
+        
+        .message-sent {
+            background-color: #dcf8c6;
+            margin-left: auto;
+            text-align: right;
+        }
+        
+        .message-received {
+            background-color: #f1f1f1;
+            margin-right: auto;
+            text-align: left;
+        }
+        
+        .status-card {
+            border: 3px solid var(--whatsapp-light-green);
+            border-radius: 50%;
+            width: 60px;
+            height: 60px;
+            overflow: hidden;
+        }
+        
+        .online-indicator {
+            width: 10px;
+            height: 10px;
+            background-color: #4caf50;
+            border-radius: 50%;
+            border: 2px solid white;
+            position: absolute;
+            bottom: 0;
+            right: 0;
+        }
+        
+        .typing-indicator {
+            font-style: italic;
+            color: #666;
+            font-size: 0.8rem;
+        }
+        
+        .navbar-whatsapp {
+            background-color: var(--whatsapp-green) !important;
+        }
+        
+        .btn-whatsapp {
+            background-color: var(--whatsapp-light-green);
+            border-color: var(--whatsapp-light-green);
+            color: white;
+        }
+        
+        .btn-whatsapp:hover {
+            background-color: var(--whatsapp-green);
+            border-color: var(--whatsapp-green);
+            color: white;
+        }
+
+        /* WhatsApp-style Flash Messages */
+        .flash-messages-container {
+            position: fixed;
+            top: 20px;
+            right: 20px;
+            z-index: 9999;
+            pointer-events: none;
+        }
+
+        .flash-message {
+            min-width: 300px;
+            max-width: 400px;
+            margin-bottom: 10px;
+            padding: 12px 16px;
+            border-radius: 12px;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.15);
+            display: flex;
+            align-items: center;
+            font-size: 14px;
+            font-weight: 500;
+            pointer-events: auto;
+            transform: translateX(420px);
+            opacity: 0;
+            transition: all 0.3s cubic-bezier(0.25, 0.46, 0.45, 0.94);
+            position: relative;
+            overflow: hidden;
+        }
+
+        .flash-message.show {
+            transform: translateX(0);
+            opacity: 1;
+        }
+
+        .flash-message.hide {
+            transform: translateX(420px);
+            opacity: 0;
+        }
+
+        .flash-message::before {
+            content: '';
+            position: absolute;
+            bottom: 0;
+            left: 0;
+            height: 3px;
+            background: rgba(255,255,255,0.3);
+            animation: progress 4s linear;
+        }
+
+        @keyframes progress {
+            from { width: 100%; }
+            to { width: 0%; }
+        }
+
+        .flash-message i {
+            margin-right: 10px;
+            font-size: 16px;
+        }
+
+        .flash-message-content {
+            flex: 1;
+        }
+
+        .flash-message-close {
+            margin-left: 10px;
+            background: none;
+            border: none;
+            color: inherit;
+            opacity: 0.7;
+            cursor: pointer;
+            font-size: 16px;
+            padding: 0;
+            width: 20px;
+            height: 20px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            border-radius: 50%;
+            transition: opacity 0.2s, background 0.2s;
+        }
+
+        .flash-message-close:hover {
+            opacity: 1;
+            background: rgba(255,255,255,0.2);
+        }
+
+        /* Message type styles */
+        .flash-message.success {
+            background: linear-gradient(135deg, var(--whatsapp-light-green), #20c357);
+            color: white;
+        }
+
+        .flash-message.error {
+            background: linear-gradient(135deg, #e53e3e, #c53030);
+            color: white;
+        }
+
+        .flash-message.warning {
+            background: linear-gradient(135deg, #dd6b20, #c05621);
+            color: white;
+        }
+
+        .flash-message.info {
+            background: linear-gradient(135deg, var(--whatsapp-blue), #2b9bd1);
+            color: white;
+        }
+
+        .flash-message.debug {
+            background: linear-gradient(135deg, #805ad5, #6b46c1);
+            color: white;
+        }
+
+        /* Mobile responsiveness */
+        @media (max-width: 768px) {
+            .flash-messages-container {
+                top: 10px;
+                right: 10px;
+                left: 10px;
+                width: auto;
+            }
+
+            .flash-message {
+                min-width: auto;
+                max-width: none;
+                transform: translateY(-100px);
+                opacity: 0;
+            }
+
+            .flash-message.show {
+                transform: translateY(0);
+                opacity: 1;
+            }
+
+            .flash-message.hide {
+                transform: translateY(-100px);
+                opacity: 0;
+            }
+        }
+
+        /* Smooth animation for multiple messages */
+        .flash-message:nth-child(1) { animation-delay: 0.1s; }
+        .flash-message:nth-child(2) { animation-delay: 0.2s; }
+        .flash-message:nth-child(3) { animation-delay: 0.3s; }
+    </style>
+    {% block extra_head %}{% endblock %}
+</head>
+<body class="bg-light">
+    <!-- Navigation -->
+    {% if user.is_authenticated %}
+    <nav class="navbar navbar-expand-lg navbar-dark navbar-whatsapp">
+        <div class="container-fluid">
+            <a class="navbar-brand" href="{% url 'chats' %}">
+                <i class="bi bi-whatsapp"></i> WhatsApp
+            </a>
+            
+            <div class="navbar-nav ms-auto">
+                <div class="nav-item dropdown">
+                    <a class="nav-link dropdown-toggle" href="#" role="button" data-bs-toggle="dropdown">
+                        {% if user.profile_picture %}
+                            <img src="{{ user.profile_picture.url }}" alt="Profile" class="rounded-circle me-1" width="30" height="30">
+                        {% endif %}
+                        {{ user.first_name|default:user.username }}
+                    </a>
+                    <ul class="dropdown-menu">
+                        <li><a class="dropdown-item" href="#"><i class="bi bi-person"></i> Profile</a></li>
+                        <li><a class="dropdown-item" href="{% url 'user_search' %}"><i class="bi bi-search"></i> Search Users</a></li>
+                        <li><hr class="dropdown-divider"></li>
+                        <li><a class="dropdown-item" href="{% url 'logout' %}"><i class="bi bi-box-arrow-right"></i> Logout</a></li>
+                    </ul>
+                </div>
+            </div>
+        </div>
+    </nav>
+    
+    <!-- Main Content -->
+    <div class="container-fluid p-0">
+        <div class="row g-0">
+            <!-- Sidebar Navigation -->
+            <div class="col-md-3 col-lg-2 sidebar bg-white">
+                <div class="d-flex flex-column">
+                    <!-- Tab Navigation -->
+                    <div class="nav nav-pills nav-fill border-bottom" role="tablist">
+                        <button class="nav-link {% if 'chats' in request.resolver_match.url_name %}active{% endif %}" 
+                                onclick="location.href='{% url 'chats' %}'">
+                            <i class="bi bi-chat-dots"></i><br>
+                            <small>Chats</small>
+                        </button>
+                        <button class="nav-link {% if 'status' in request.resolver_match.url_name %}active{% endif %}"
+                                onclick="location.href='{% url 'status_list' %}'">
+                            <i class="bi bi-camera-reels"></i><br>
+                            <small>Status</small>
+                        </button>
+                        <button class="nav-link {% if 'calls' in request.resolver_match.url_name %}active{% endif %}"
+                                onclick="location.href='{% url 'calls' %}'">
+                            <i class="bi bi-telephone"></i><br>
+                            <small>Calls</small>
+                        </button>
+                        <button class="nav-link {% if 'communities' in request.resolver_match.url_name %}active{% endif %}"
+                                onclick="location.href='{% url 'communities' %}'">
+                            <i class="bi bi-people"></i><br>
+                            <small>Communities</small>
+                        </button>
+                    </div>
+                    
+                    <!-- Content Area -->
+                    <div class="flex-grow-1 p-2">
+                        {% block sidebar %}{% endblock %}
+                    </div>
+                </div>
+            </div>
+            
+            <!-- Main Chat Area -->
+            <div class="col-md-9 col-lg-10">
+                <!-- Flash Messages Container -->
+                <div class="flash-messages-container" id="flashMessagesContainer"></div>
+                
+                {% block content %}
+                <div class="d-flex align-items-center justify-content-center h-100 text-muted">
+                    <div class="text-center">
+                        <i class="bi bi-whatsapp" style="font-size: 4rem;"></i>
+                        <h3>WhatsApp Web</h3>
+                        <p>Select a chat to start messaging</p>
+                    </div>
+                </div>
+                {% endblock %}
+            </div>
+        </div>
+    </div>
+    {% else %}
+    <!-- Content for non-authenticated users -->
+    <div class="container mt-5">
+        <!-- Flash Messages Container -->
+        <div class="flash-messages-container" id="flashMessagesContainer"></div>
+        
+        {% block auth_content %}
+        <div class="row justify-content-center">
+            <div class="col-md-6">
+                <div class="card">
+                    <div class="card-body text-center">
+                        <i class="bi bi-whatsapp text-success" style="font-size: 4rem;"></i>
+                        <h2 class="mt-3">Welcome to WhatsApp Clone</h2>
+                        <p class="text-muted">Please log in to start messaging</p>
+                        <a href="{% url 'login' %}" class="btn btn-whatsapp">Login</a>
+                        <a href="{% url 'register' %}" class="btn btn-outline-success ms-2">Register</a>
+                    </div>
+                </div>
+            </div>
+        </div>
+        {% endblock %}
+    </div>
+    {% endif %}
+
+    <!-- Scripts -->
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+    <script>
+        // WhatsApp-style Flash Messages System
+        class FlashMessageManager {
+            constructor() {
+                this.container = document.getElementById('flashMessagesContainer');
+                this.activeMessages = new Map();
+                this.messageId = 0;
+                this.init();
+            }
+
+            init() {
+                // Process Django messages on page load
+                this.processDjangoMessages();
+                
+                // Expose global function for manual message creation
+                window.showFlashMessage = (message, type = 'info', duration = 4000) => {
+                    this.showMessage(message, type, duration);
+                };
+            }
+
+            processDjangoMessages() {
+                // Look for Django messages in the page
+                const djangoMessages = document.querySelectorAll('.alert[role="alert"]');
+                djangoMessages.forEach(alert => {
+                    const messageText = alert.textContent.replace('×', '').trim();
+                    let messageType = 'info';
+                    
+                    // Extract message type from Bootstrap classes
+                    if (alert.classList.contains('alert-success')) messageType = 'success';
+                    else if (alert.classList.contains('alert-danger') || alert.classList.contains('alert-error')) messageType = 'error';
+                    else if (alert.classList.contains('alert-warning')) messageType = 'warning';
+                    else if (alert.classList.contains('alert-info')) messageType = 'info';
+                    else if (alert.classList.contains('alert-debug')) messageType = 'debug';
+                    
+                    // Show flash message and remove original alert
+                    this.showMessage(messageText, messageType);
+                    alert.remove();
+                });
+            }
+
+            getIcon(type) {
+                const icons = {
+                    success: 'bi-check-circle-fill',
+                    error: 'bi-x-circle-fill',
+                    warning: 'bi-exclamation-triangle-fill',
+                    info: 'bi-info-circle-fill',
+                    debug: 'bi-bug-fill'
+                };
+                return icons[type] || icons.info;
+            }
+
+            showMessage(message, type = 'info', duration = 4000) {
+                const messageId = ++this.messageId;
+                const messageElement = this.createMessageElement(message, type, messageId);
+                
+                this.container.appendChild(messageElement);
+                
+                // Trigger show animation
+                setTimeout(() => {
+                    messageElement.classList.add('show');
+                }, 50);
+
+                // Auto-hide after duration
+                const timeoutId = setTimeout(() => {
+                    this.hideMessage(messageId);
+                }, duration);
+
+                // Store message info for manual dismissal
+                this.activeMessages.set(messageId, { element: messageElement, timeoutId });
+
+                return messageId;
+            }
+
+            createMessageElement(message, type, messageId) {
+                const messageDiv = document.createElement('div');
+                messageDiv.className = `flash-message ${type}`;
+                messageDiv.dataset.messageId = messageId;
+
+                const icon = this.getIcon(type);
+                
+                messageDiv.innerHTML = `
+                    <i class="bi ${icon}"></i>
+                    <div class="flash-message-content">${this.escapeHtml(message)}</div>
+                    <button class="flash-message-close" onclick="flashMessages.hideMessage(${messageId})" aria-label="Close">
+                        <i class="bi bi-x"></i>
+                    </button>
+                `;
+
+                // Add click to dismiss
+                messageDiv.addEventListener('click', (e) => {
+                    if (!e.target.closest('.flash-message-close')) {
+                        this.hideMessage(messageId);
+                    }
+                });
+
+                return messageDiv;
+            }
+
+            hideMessage(messageId) {
+                const messageInfo = this.activeMessages.get(messageId);
+                if (!messageInfo) return;
+
+                const { element, timeoutId } = messageInfo;
+                
+                // Clear timeout
+                clearTimeout(timeoutId);
+                
+                // Add hide animation
+                element.classList.add('hide');
+                element.classList.remove('show');
+
+                // Remove from DOM after animation
+                setTimeout(() => {
+                    if (element.parentNode) {
+                        element.parentNode.removeChild(element);
+                    }
+                    this.activeMessages.delete(messageId);
+                }, 300);
+            }
+
+            hideAll() {
+                this.activeMessages.forEach((_, messageId) => {
+                    this.hideMessage(messageId);
+                });
+            }
+
+            escapeHtml(text) {
+                const div = document.createElement('div');
+                div.textContent = text;
+                return div.innerHTML;
+            }
+        }
+
+        // Initialize flash message system
+        let flashMessages;
+        document.addEventListener('DOMContentLoaded', function() {
+            flashMessages = new FlashMessageManager();
+        });
+
+        // Auto-refresh for real-time updates (basic implementation)
+        function refreshPage() {
+            if (window.location.pathname.includes('/chat/')) {
+                location.reload();
+            }
+        }
+        
+        // Refresh every 5 seconds for demo purposes
+        setInterval(refreshPage, 5000);
+        
+        // Typing indicator
+        function updateTypingStatus(chatId, isTyping) {
+            fetch('/typing/', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'X-CSRFToken': document.querySelector('[name=csrfmiddlewaretoken]').value
+                },
+                body: JSON.stringify({
+                    chat_id: chatId,
+                    is_typing: isTyping
+                })
+            });
+        }
+
+        // Utility functions for showing messages
+        function showSuccessMessage(message) {
+            if (window.flashMessages) {
+                window.flashMessages.showMessage(message, 'success');
+            }
+        }
+
+        function showErrorMessage(message) {
+            if (window.flashMessages) {
+                window.flashMessages.showMessage(message, 'error');
+            }
+        }
+
+        function showWarningMessage(message) {
+            if (window.flashMessages) {
+                window.flashMessages.showMessage(message, 'warning');
+            }
+        }
+
+        function showInfoMessage(message) {
+            if (window.flashMessages) {
+                window.flashMessages.showMessage(message, 'info');
+            }
+        }
+
+        // Handle server-sent flash messages via AJAX
+        function handleAjaxMessages(response) {
+            if (response.messages) {
+                response.messages.forEach(msg => {
+                    showFlashMessage(msg.message, msg.tags || 'info');
+                });
+            }
+        }
+    </script>
+    {% block extra_scripts %}{% endblock %}
+</body>
+</html>

@@ -1,0 +1,103 @@
+<!-- users/search.html -->
+{% extends 'base.html' %}
+
+{% block content %}
+<div class="container">
+    <div class="row justify-content-center">
+        <div class="col-md-8">
+            <div class="card">
+                <div class="card-header">
+                    <h5><i class="bi bi-search"></i> Search Users</h5>
+                </div>
+                <div class="card-body">
+                    <form method="get" class="mb-4">
+                        <div class="input-group">
+                            <span class="input-group-text"><i class="bi bi-search"></i></span>
+                            <input type="text" 
+                                   name="q" 
+                                   value="{{ query }}" 
+                                   class="form-control" 
+                                   placeholder="Search by username, name, or phone number..."
+                                   autofocus>
+                            <button type="submit" class="btn btn-whatsapp">Search</button>
+                        </div>
+                    </form>
+                    
+                    <!-- Search Results -->
+                    {% if query %}
+                        <h6>Search Results for "{{ query }}"</h6>
+                        {% if users %}
+                            <div class="list-group list-group-flush">
+                                {% for user_result in users %}
+                                    <div class="list-group-item d-flex align-items-center justify-content-between">
+                                        <div class="d-flex align-items-center">
+                                            <div class="me-3">
+                                                {% if user_result.profile_picture %}
+                                                    <img src="{{ user_result.profile_picture.url }}" 
+                                                         alt="{{ user_result.username }}" 
+                                                         class="rounded-circle" width="50" height="50">
+                                                {% else %}
+                                                    <div class="bg-secondary rounded-circle d-flex align-items-center justify-content-center" 
+                                                         style="width: 50px; height: 50px;">
+                                                        <i class="bi bi-person text-white"></i>
+                                                    </div>
+                                                {% endif %}
+                                            </div>
+                                            <div>
+                                                <h6 class="mb-1">{{ user_result.first_name }} {{ user_result.last_name }}</h6>
+                                                <p class="mb-0 text-muted small">@{{ user_result.username }}</p>
+                                                <p class="mb-0 text-muted small">{{ user_result.phone_number }}</p>
+                                                <p class="mb-0 text-muted small">{{ user_result.status_message }}</p>
+                                            </div>
+                                        </div>
+                                        
+                                        <div class="d-flex gap-2">
+                                            {% if user_result not in user.blocked_users.all %}
+                                                <a href="{% url 'start_chat' user_result.id %}" 
+                                                   class="btn btn-sm btn-whatsapp">
+                                                    <i class="bi bi-chat"></i> Chat
+                                                </a>
+                                                
+                                                <div class="dropdown">
+                                                    <button class="btn btn-sm btn-outline-secondary dropdown-toggle" 
+                                                            type="button" data-bs-toggle="dropdown">
+                                                        <i class="bi bi-telephone"></i>
+                                                    </button>
+                                                    <ul class="dropdown-menu">
+                                                        <li><a class="dropdown-item" href="{% url 'make_call_type' user_result.id 'voice' %}">
+                                                            <i class="bi bi-telephone"></i> Voice Call
+                                                        </a></li>
+                                                        <li><a class="dropdown-item" href="{% url 'make_call_type' user_result.id 'video' %}">
+                                                            <i class="bi bi-camera-video"></i> Video Call
+                                                        </a></li>
+                                                    </ul>
+                                                </div>
+                                            {% else %}
+                                                <span class="badge bg-danger">Blocked</span>
+                                                <a href="{% url 'unblock_user' user_result.id %}" 
+                                                   class="btn btn-sm btn-outline-success">
+                                                    <i class="bi bi-unlock"></i> Unblock
+                                                </a>
+                                            {% endif %}
+                                        </div>
+                                    </div>
+                                {% endfor %}
+                            </div>
+                        {% else %}
+                            <div class="text-center text-muted p-4">
+                                <i class="bi bi-person-x" style="font-size: 2rem;"></i>
+                                <p class="mt-2">No users found matching "{{ query }}"</p>
+                            </div>
+                        {% endif %}
+                    {% else %}
+                        <div class="text-center text-muted p-4">
+                            <i class="bi bi-search" style="font-size: 2rem;"></i>
+                            <p class="mt-2">Enter a search term to find users</p>
+                        </div>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

@@ -1,0 +1,56 @@
+
+<!-- status/view_status.html -->
+{% extends 'base.html' %}
+
+{% block content %}
+<div class="container">
+    <div class="row justify-content-center">
+        <div class="col-md-8">
+            <div class="card">
+                <div class="card-header d-flex align-items-center">
+                    <div class="me-3">
+                        {% if status.user.profile_picture %}
+                            <img src="{{ status.user.profile_picture.url }}" alt="{{ status.user.username }}" 
+                                 class="rounded-circle" width="40" height="40">
+                        {% else %}
+                            <div class="bg-secondary rounded-circle d-flex align-items-center justify-content-center" 
+                                 style="width: 40px; height: 40px;">
+                                <i class="bi bi-person text-white"></i>
+                            </div>
+                        {% endif %}
+                    </div>
+                    <div>
+                        <h6 class="mb-0">{{ status.user.first_name|default:status.user.username }}</h6>
+                        <small class="text-muted">{{ status.created_at|timesince }} ago</small>
+                    </div>
+                </div>
+                
+                <div class="card-body text-center" style="background-color: {{ status.background_color }}; color: white;">
+                    {% if status.status_type == 'text' %}
+                        <h4>{{ status.content }}</h4>
+                    {% elif status.status_type == 'image' %}
+                        <img src="{{ status.file.url }}" alt="Status" class="img-fluid rounded">
+                        {% if status.content %}
+                            <p class="mt-3">{{ status.content }}</p>
+                        {% endif %}
+                    {% elif status.status_type == 'video' %}
+                        <video controls class="img-fluid rounded">
+                            <source src="{{ status.file.url }}" type="video/mp4">
+                        </video>
+                        {% if status.content %}
+                            <p class="mt-3">{{ status.content }}</p>
+                        {% endif %}
+                    {% endif %}
+                </div>
+                
+                <div class="card-footer">
+                    <small class="text-muted">
+                        <i class="bi bi-eye"></i> {{ status.viewers.count }} view{{ status.viewers.count|pluralize }}
+                        • Expires {{ status.expires_at|timeuntil }}
+                    </small>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

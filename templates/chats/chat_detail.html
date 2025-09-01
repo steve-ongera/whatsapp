@@ -1,0 +1,302 @@
+{% extends 'base.html' %}
+
+{% block content %}
+<div class="d-flex flex-column h-100">
+    <!-- Chat Header -->
+    <div class="bg-white border-bottom p-3">
+        <div class="d-flex align-items-center">
+            <div class="me-3">
+                {% if chat.chat_type == 'group' %}
+                    {% if chat.group_picture %}
+                        <img src="{{ chat.group_picture.url }}" alt="Group" class="rounded-circle" width="40" height="40">
+                    {% else %}
+                        <div class="bg-secondary rounded-circle d-flex align-items-center justify-content-center" 
+                             style="width: 40px; height: 40px;">
+                            <i class="bi bi-people text-white"></i>
+                        </div>
+                    {% endif %}
+                {% else %}
+                    {% with other_participant=other_participants.0 %}
+                        {% if other_participant.profile_picture %}
+                            <img src="{{ other_participant.profile_picture.url }}" 
+                                 alt="{{ other_participant.username }}" 
+                                 class="rounded-circle" width="40" height="40">
+                        {% else %}
+                            <div class="bg-secondary rounded-circle d-flex align-items-center justify-content-center" 
+                                 style="width: 40px; height: 40px;">
+                                <i class="bi bi-person text-white"></i>
+                            </div>
+                        {% endif %}
+                    {% endwith %}
+                {% endif %}
+            </div>
+            
+            <div class="flex-grow-1">
+                <h6 class="mb-0">
+                    {% if chat.chat_type == 'group' %}
+                        {{ chat.name }}
+                    {% else %}
+                        {{ other_participants.0.first_name|default:other_participants.0.username }}
+                    {% endif %}
+                </h6>
+                <small class="text-muted">
+                    {% if chat.chat_type == 'group' %}
+                        {{ chat.participants.count }} participants
+                    {% else %}
+                        {% if other_participants.0.is_online %}
+                            <span class="text-success">Online</span>
+                        {% else %}
+                            Last seen {{ other_participants.0.last_seen|timesince }} ago
+                        {% endif %}
+                    {% endif %}
+                </small>
+                
+                <!-- Typing Indicator -->
+                {% if typing_users %}
+                    <div class="typing-indicator">
+                        {% for typing_user in typing_users %}
+                            {{ typing_user.user.first_name|default:typing_user.user.username }} is typing...
+                        {% endfor %}
+                    </div>
+                {% endif %}
+            </div>
+            
+            <!-- Chat Actions -->
+            <div class="dropdown">
+                <button class="btn btn-sm btn-outline-secondary dropdown-toggle" 
+                        type="button" data-bs-toggle="dropdown">
+                    <i class="bi bi-three-dots-vertical"></i>
+                </button>
+                <ul class="dropdown-menu">
+                    {% if chat.chat_type == 'private' %}
+                        <li><a class="dropdown-item" href="{% url 'make_call' other_participants.0.id %}">
+                            <i class="bi bi-telephone"></i> Voice Call
+                        </a></li>
+                        <li><a class="dropdown-item" href="{% url 'make_call_type' other_participants.0.id 'video' %}">
+                            <i class="bi bi-camera-video"></i> Video Call
+                        </a></li>
+                        <li><hr class="dropdown-divider"></li>
+                        <li><a class="dropdown-item text-danger" href="{% url 'block_user' other_participants.0.id %}">
+                            <i class="bi bi-slash-circle"></i> Block User
+                        </a></li>
+                    {% else %}
+                        <li><a class="dropdown-item" href="#">
+                            <i class="bi bi-info-circle"></i> Group Info
+                        </a></li>
+                        <li><a class="dropdown-item text-danger" href="{% url 'leave_group' chat.id %}">
+                            <i class="bi bi-box-arrow-left"></i> Leave Group
+                        </a></li>
+                    {% endif %}
+                </ul>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Messages Area -->
+    <div class="chat-messages flex-grow-1 p-3 whatsapp-gray">
+        {% for message in messages %}
+            <div class="d-flex {% if message.sender == user %}justify-content-end{% else %}justify-content-start{% endif %} mb-2">
+                <div class="message-bubble p-2 rounded {% if message.sender == user %}message-sent{% else %}message-received{% endif %}">
+                    <!-- Reply indicator -->
+                    {% if message.reply_to %}
+                        <div class="border-start border-3 border-primary ps-2 mb-2 small text-muted">
+                            <strong>{{ message.reply_to.sender.first_name|default:message.reply_to.sender.username }}</strong><br>
+                            {{ message.reply_to.content|truncatechars:50 }}
+                        </div>
+                    {% endif %}
+                    
+                    <!-- Sender name for groups -->
+                    {% if chat.chat_type == 'group' and message.sender != user %}
+                        <div class="small text-primary fw-bold">
+                            {{ message.sender.first_name|default:message.sender.username }}
+                        </div>
+                    {% endif %}
+                    
+                    <!-- Message content -->
+                    {% if message.message_type == 'text' %}
+                        <div>{{ message.content }}</div>
+                    {% elif message.message_type == 'image' %}
+                        <img src="{{ message.file.url }}" alt="Image" class="img-fluid rounded mb-1" style="max-width: 200px;">
+                        {% if message.content %}
+                            <div>{{ message.content }}</div>
+                        {% endif %}
+                    {% elif message.message_type == 'video' %}
+                        <video controls class="img-fluid rounded mb-1" style="max-width: 200px;">
+                            <source src="{{ message.file.url }}" type="video/mp4">
+                        </video>
+                        {% if message.content %}
+                            <div>{{ message.content }}</div>
+                        {% endif %}
+                    {% elif message.message_type == 'audio' %}
+                        <audio controls class="mb-1">
+                            <source src="{{ message.file.url }}" type="audio/mpeg">
+                        </audio>
+                        {% if message.content %}
+                            <div>{{ message.content }}</div>
+                        {% endif %}
+                    {% elif message.message_type == 'document' %}
+                        <div class="d-flex align-items-center">
+                            <i class="bi bi-file-earmark me-2"></i>
+                            <a href="{{ message.file.url }}" target="_blank" class="text-decoration-none">
+                                {{ message.file.name|default:"Document" }}
+                            </a>
+                        </div>
+                    {% endif %}
+                    
+                    <!-- Message time and read status -->
+                    <div class="d-flex justify-content-end align-items-center mt-1">
+                        <small class="text-muted me-1">{{ message.timestamp|date:"H:i" }}</small>
+                        {% if message.sender == user %}
+                            {% if message.read_by.exists %}
+                                <i class="bi bi-check2-all text-primary"></i>
+                            {% else %}
+                                <i class="bi bi-check2"></i>
+                            {% endif %}
+                        {% endif %}
+                    </div>
+                </div>
+            </div>
+        {% empty %}
+            <div class="text-center text-muted">
+                <i class="bi bi-chat-dots" style="font-size: 3rem;"></i>
+                <p class="mt-2">No messages yet. Start the conversation!</p>
+            </div>
+        {% endfor %}
+    </div>
+    
+    <!-- Message Input -->
+    <div class="bg-white p-3 message-input">
+        <form id="messageForm" class="d-flex align-items-center">
+            {% csrf_token %}
+            <input type="hidden" name="chat_id" value="{{ chat.id }}">
+            
+            <!-- Attachment button -->
+            <div class="dropdown me-2">
+                <button class="btn btn-outline-secondary btn-sm" type="button" data-bs-toggle="dropdown">
+                    <i class="bi bi-paperclip"></i>
+                </button>
+                <ul class="dropdown-menu">
+                    <li><label class="dropdown-item cursor-pointer">
+                        <i class="bi bi-image"></i> Photo
+                        <input type="file" accept="image/*" class="d-none" id="imageInput">
+                    </label></li>
+                    <li><label class="dropdown-item cursor-pointer">
+                        <i class="bi bi-camera-video"></i> Video
+                        <input type="file" accept="video/*" class="d-none" id="videoInput">
+                    </label></li>
+                    <li><label class="dropdown-item cursor-pointer">
+                        <i class="bi bi-mic"></i> Audio
+                        <input type="file" accept="audio/*" class="d-none" id="audioInput">
+                    </label></li>
+                    <li><label class="dropdown-item cursor-pointer">
+                        <i class="bi bi-file-earmark"></i> Document
+                        <input type="file" class="d-none" id="documentInput">
+                    </label></li>
+                </ul>
+            </div>
+            
+            <!-- Message input -->
+            <input type="text" 
+                   name="content" 
+                   class="form-control me-2" 
+                   placeholder="Type a message..." 
+                   id="messageInput"
+                   autocomplete="off">
+            
+            <!-- Send button -->
+            <button type="submit" class="btn btn-whatsapp">
+                <i class="bi bi-send"></i>
+            </button>
+        </form>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_scripts %}
+<script>
+let typingTimeout;
+const chatId = '{{ chat.id }}';
+
+// Message form submission
+document.getElementById('messageForm').addEventListener('submit', function(e) {
+    e.preventDefault();
+    
+    const formData = new FormData(this);
+    const messageInput = document.getElementById('messageInput');
+    
+    if (!messageInput.value.trim()) return;
+    
+    fetch('{% url "send_message" %}', {
+        method: 'POST',
+        body: formData,
+        headers: {
+            'X-CSRFToken': document.querySelector('[name=csrfmiddlewaretoken]').value
+        }
+    })
+    .then(response => response.json())
+    .then(data => {
+        if (data.success) {
+            messageInput.value = '';
+            // Scroll to bottom and refresh
+            setTimeout(() => location.reload(), 100);
+        }
+    });
+});
+
+// Typing indicator
+document.getElementById('messageInput').addEventListener('input', function() {
+    clearTimeout(typingTimeout);
+    updateTypingStatus(chatId, true);
+    
+    typingTimeout = setTimeout(() => {
+        updateTypingStatus(chatId, false);
+    }, 2000);
+});
+
+// File upload handlers
+document.getElementById('imageInput').addEventListener('change', function(e) {
+    handleFileUpload(e.target.files[0], 'image');
+});
+
+document.getElementById('videoInput').addEventListener('change', function(e) {
+    handleFileUpload(e.target.files[0], 'video');
+});
+
+document.getElementById('audioInput').addEventListener('change', function(e) {
+    handleFileUpload(e.target.files[0], 'audio');
+});
+
+document.getElementById('documentInput').addEventListener('change', function(e) {
+    handleFileUpload(e.target.files[0], 'document');
+});
+
+function handleFileUpload(file, type) {
+    if (!file) return;
+    
+    const formData = new FormData();
+    formData.append('chat_id', chatId);
+    formData.append('message_type', type);
+    formData.append('file', file);
+    formData.append('csrfmiddlewaretoken', document.querySelector('[name=csrfmiddlewaretoken]').value);
+    
+    fetch('{% url "send_message" %}', {
+        method: 'POST',
+        body: formData
+    })
+    .then(response => response.json())
+    .then(data => {
+        if (data.success) {
+            location.reload();
+        }
+    });
+}
+
+// Auto-scroll to bottom
+function scrollToBottom() {
+    const messagesDiv = document.querySelector('.chat-messages');
+    messagesDiv.scrollTop = messagesDiv.scrollHeight;
+}
+
+scrollToBottom();
+</script>
+{% endblock %}

@@ -1,0 +1,98 @@
+
+<!-- communities/community_detail.html -->
+{% extends 'base.html' %}
+
+{% block content %}
+<div class="container">
+    <div class="row">
+        <div class="col-12">
+            <!-- Community Header -->
+            <div class="card mb-4">
+                <div class="card-body">
+                    <div class="d-flex align-items-center">
+                        <div class="me-3">
+                            {% if community.picture %}
+                                <img src="{{ community.picture.url }}" alt="{{ community.name }}" 
+                                     class="rounded" width="80" height="80">
+                            {% else %}
+                                <div class="bg-primary rounded d-flex align-items-center justify-content-center" 
+                                     style="width: 80px; height: 80px;">
+                                    <i class="bi bi-people text-white fs-2"></i>
+                                </div>
+                            {% endif %}
+                        </div>
+                        <div class="flex-grow-1">
+                            <h3>{{ community.name }}</h3>
+                            <p class="text-muted mb-2">{{ community.description }}</p>
+                            <small class="text-muted">
+                                {{ community.members.count }} members • 
+                                Created by {{ community.created_by.first_name|default:community.created_by.username }} • 
+                                {{ community.created_at|date:"M d, Y" }}
+                            </small>
+                        </div>
+                        
+                        {% if user in community.admins.all %}
+                            <div class="dropdown">
+                                <button class="btn btn-outline-secondary dropdown-toggle" type="button" data-bs-toggle="dropdown">
+                                    <i class="bi bi-gear"></i> Admin
+                                </button>
+                                <ul class="dropdown-menu">
+                                    <li><a class="dropdown-item" href="#">
+                                        <i class="bi bi-person-plus"></i> Add Members
+                                    </a></li>
+                                    <li><a class="dropdown-item" href="#">
+                                        <i class="bi bi-plus-square"></i> Create Group
+                                    </a></li>
+                                    <li><hr class="dropdown-divider"></li>
+                                    <li><a class="dropdown-item" href="#">
+                                        <i class="bi bi-gear"></i> Community Settings
+                                    </a></li>
+                                </ul>
+                            </div>
+                        {% endif %}
+                    </div>
+                </div>
+            </div>
+            
+            <!-- Community Groups -->
+            <div class="card">
+                <div class="card-header">
+                    <h6><i class="bi bi-chat-square-dots"></i> Groups</h6>
+                </div>
+                <div class="card-body">
+                    {% for group in groups %}
+                        <div class="d-flex align-items-center p-2 border-bottom">
+                            <div class="me-3">
+                                {% if group.chat.group_picture %}
+                                    <img src="{{ group.chat.group_picture.url }}" alt="{{ group.chat.name }}" 
+                                         class="rounded-circle" width="40" height="40">
+                                {% else %}
+                                    <div class="bg-secondary rounded-circle d-flex align-items-center justify-content-center" 
+                                         style="width: 40px; height: 40px;">
+                                        <i class="bi bi-people text-white"></i>
+                                    </div>
+                                {% endif %}
+                            </div>
+                            <div class="flex-grow-1">
+                                <h6 class="mb-1">{{ group.chat.name }}</h6>
+                                <small class="text-muted">{{ group.chat.participants.count }} participants</small>
+                            </div>
+                            <a href="{% url 'chat_detail' group.chat.id %}" class="btn btn-sm btn-outline-primary">
+                                <i class="bi bi-chat"></i> Open
+                            </a>
+                        </div>
+                    {% empty %}
+                        <div class="text-center text-muted">
+                            <i class="bi bi-chat-square-dots" style="font-size: 2rem;"></i>
+                            <p class="mt-2">No groups in this community yet</p>
+                            {% if user in community.admins.all %}
+                                <button class="btn btn-sm btn-whatsapp">Create First Group</button>
+                            {% endif %}
+                        </div>
+                    {% endfor %}
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

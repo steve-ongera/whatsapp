@@ -1,0 +1,134 @@
+{% extends 'base.html' %}
+
+{% block sidebar %}
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <h6 class="mb-0">Chats</h6>
+    <div class="dropdown">
+        <button class="btn btn-sm btn-outline-secondary dropdown-toggle" type="button" data-bs-toggle="dropdown">
+            <i class="bi bi-plus"></i>
+        </button>
+        <ul class="dropdown-menu">
+            <li><a class="dropdown-item" href="{% url 'user_search' %}">
+                <i class="bi bi-person-plus"></i> New Chat
+            </a></li>
+            <li><a class="dropdown-item" href="{% url 'create_group' %}">
+                <i class="bi bi-people"></i> New Group
+            </a></li>
+        </ul>
+    </div>
+</div>
+
+<!-- Search -->
+<div class="mb-3">
+    <div class="input-group input-group-sm">
+        <span class="input-group-text"><i class="bi bi-search"></i></span>
+        <input type="text" class="form-control" placeholder="Search chats..." id="chatSearch">
+    </div>
+</div>
+
+<!-- Chat List -->
+<div class="list-group list-group-flush">
+    {% for chat_data in chats %}
+        <a href="{% url 'chat_detail' chat_data.chat.id %}" 
+           class="list-group-item list-group-item-action border-0 p-3">
+            <div class="d-flex align-items-center">
+                <!-- Profile Picture -->
+                <div class="position-relative me-3">
+                    {% if chat_data.chat.chat_type == 'group' %}
+                        {% if chat_data.chat.group_picture %}
+                            <img src="{{ chat_data.chat.group_picture.url }}" 
+                                 alt="Group" class="rounded-circle" width="50" height="50">
+                        {% else %}
+                            <div class="bg-secondary rounded-circle d-flex align-items-center justify-content-center" 
+                                 style="width: 50px; height: 50px;">
+                                <i class="bi bi-people text-white"></i>
+                            </div>
+                        {% endif %}
+                    {% else %}
+                        {% if chat_data.other_participant.profile_picture %}
+                            <img src="{{ chat_data.other_participant.profile_picture.url }}" 
+                                 alt="{{ chat_data.other_participant.username }}" 
+                                 class="rounded-circle" width="50" height="50">
+                        {% else %}
+                            <div class="bg-secondary rounded-circle d-flex align-items-center justify-content-center" 
+                                 style="width: 50px; height: 50px;">
+                                <i class="bi bi-person text-white"></i>
+                            </div>
+                        {% endif %}
+                        <!-- Online status -->
+                        {% if chat_data.other_participant.is_online %}
+                            <span class="online-indicator"></span>
+                        {% endif %}
+                    {% endif %}
+                </div>
+                
+                <!-- Chat Info -->
+                <div class="flex-grow-1">
+                    <div class="d-flex justify-content-between">
+                        <h6 class="mb-1">
+                            {% if chat_data.chat.chat_type == 'group' %}
+                                {{ chat_data.chat.name }}
+                            {% else %}
+                                {{ chat_data.other_participant.first_name|default:chat_data.other_participant.username }}
+                            {% endif %}
+                        </h6>
+                        {% if chat_data.last_message %}
+                            <small class="text-muted">
+                                {{ chat_data.last_message.timestamp|date:"H:i" }}
+                            </small>
+                        {% endif %}
+                    </div>
+                    
+                    {% if chat_data.last_message %}
+                        <p class="mb-0 text-muted small">
+                            {% if chat_data.last_message.sender == user %}
+                                <i class="bi bi-check2-all text-primary"></i>
+                            {% endif %}
+                            {% if chat_data.last_message.message_type == 'text' %}
+                                {{ chat_data.last_message.content|truncatechars:40 }}
+                            {% else %}
+                                <i class="bi bi-paperclip"></i> {{ chat_data.last_message.message_type|title }}
+                            {% endif %}
+                        </p>
+                    {% else %}
+                        <p class="mb-0 text-muted small">No messages yet</p>
+                    {% endif %}
+                </div>
+                
+                <!-- Unread Badge -->
+                {% if chat_data.unread_count > 0 %}
+                    <span class="badge bg-success rounded-pill">{{ chat_data.unread_count }}</span>
+                {% endif %}
+            </div>
+        </a>
+    {% empty %}
+        <div class="text-center p-4 text-muted">
+            <i class="bi bi-chat-dots" style="font-size: 2rem;"></i>
+            <p class="mt-2">No chats yet</p>
+            <a href="{% url 'user_search' %}" class="btn btn-sm btn-whatsapp">
+                Start a conversation
+            </a>
+        </div>
+    {% endfor %}
+</div>
+{% endblock %}
+
+{% block extra_scripts %}
+<script>
+document.getElementById('chatSearch').addEventListener('input', function(e) {
+    const searchTerm = e.target.value.toLowerCase();
+    const chatItems = document.querySelectorAll('.list-group-item');
+    
+    chatItems.forEach(item => {
+        const chatName = item.querySelector('h6').textContent.toLowerCase();
+        const lastMessage = item.querySelector('p').textContent.toLowerCase();
+        
+        if (chatName.includes(searchTerm) || lastMessage.includes(searchTerm)) {
+            item.style.display = 'block';
+        } else {
+            item.style.display = 'none';
+        }
+    });
+});
+</script>
+{% endblock %}

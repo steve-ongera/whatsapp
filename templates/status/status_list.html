@@ -1,0 +1,86 @@
+<!-- status/status_list.html -->
+{% extends 'base.html' %}
+
+{% block sidebar %}
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <h6 class="mb-0">Status</h6>
+    <a href="{% url 'create_status' %}" class="btn btn-sm btn-whatsapp">
+        <i class="bi bi-plus"></i>
+    </a>
+</div>
+
+<!-- My Status -->
+<div class="mb-4">
+    <h6 class="text-muted mb-2">My Status</h6>
+    {% if my_statuses %}
+        <div class="d-flex align-items-center p-2 rounded hover-bg-light">
+            <div class="status-card me-3">
+                {% if user.profile_picture %}
+                    <img src="{{ user.profile_picture.url }}" alt="My Status" class="w-100 h-100 object-fit-cover">
+                {% else %}
+                    <div class="w-100 h-100 bg-secondary d-flex align-items-center justify-content-center">
+                        <i class="bi bi-person text-white"></i>
+                    </div>
+                {% endif %}
+            </div>
+            <div>
+                <div class="fw-bold">My Status</div>
+                <small class="text-muted">{{ my_statuses|length }} update{{ my_statuses|length|pluralize }}</small>
+            </div>
+        </div>
+        
+        <!-- My Status List -->
+        {% for status in my_statuses %}
+            <div class="d-flex align-items-center p-2 border-bottom">
+                <div class="flex-grow-1">
+                    <small class="text-muted">{{ status.created_at|timesince }} ago</small>
+                    {% if status.content %}
+                        <div class="small">{{ status.content|truncatechars:50 }}</div>
+                    {% endif %}
+                </div>
+                <div>
+                    <span class="badge bg-secondary">{{ status.viewers.count }} views</span>
+                    <a href="{% url 'delete_status' status.id %}" class="btn btn-sm btn-outline-danger ms-1">
+                        <i class="bi bi-trash"></i>
+                    </a>
+                </div>
+            </div>
+        {% endfor %}
+    {% else %}
+        <div class="text-center p-3">
+            <i class="bi bi-camera-reels text-muted" style="font-size: 2rem;"></i>
+            <p class="text-muted mt-2">No status updates</p>
+            <a href="{% url 'create_status' %}" class="btn btn-sm btn-whatsapp">Add Status</a>
+        </div>
+    {% endif %}
+</div>
+
+<!-- Recent Updates -->
+<div>
+    <h6 class="text-muted mb-2">Recent Updates</h6>
+    {% for status in contacts_statuses %}
+        <a href="{% url 'view_status' status.id %}" class="text-decoration-none text-dark">
+            <div class="d-flex align-items-center p-2 rounded hover-bg-light">
+                <div class="status-card me-3">
+                    {% if status.user.profile_picture %}
+                        <img src="{{ status.user.profile_picture.url }}" alt="{{ status.user.username }}" class="w-100 h-100 object-fit-cover">
+                    {% else %}
+                        <div class="w-100 h-100 bg-secondary d-flex align-items-center justify-content-center">
+                            <i class="bi bi-person text-white"></i>
+                        </div>
+                    {% endif %}
+                </div>
+                <div>
+                    <div class="fw-bold">{{ status.user.first_name|default:status.user.username }}</div>
+                    <small class="text-muted">{{ status.created_at|timesince }} ago</small>
+                </div>
+            </div>
+        </a>
+    {% empty %}
+        <div class="text-center text-muted p-3">
+            <p>No recent updates from contacts</p>
+        </div>
+    {% endfor %}
+</div>
+{% endblock %}
+
